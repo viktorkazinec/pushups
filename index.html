@@ -8,8 +8,16 @@
   :root {
     --bg: #fafaf7; --fg: #1d1d1b; --muted: #8a8a84; --line: #e4e4de;
     --some: #a8dba8; --some-fg: #2f7a2f; --full: #1f9d3a; --full-fg: #fff;
-    --today: #fff7d6;
+    --today: #fff7d6; --card: #fff; --x: #b5b5ae; --dash: #cfcfc7;
   }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #161615; --fg: #ececE8; --muted: #8f8f88; --line: #2e2e2b;
+      --some: #2f5e34; --some-fg: #a8dba8; --full: #2fb84f; --full-fg: #0d1a10;
+      --today: #2a2717; --card: #222220; --x: #6a6a64; --dash: #4a4a45;
+    }
+  }
+  :root { color-scheme: light dark; }
   * { box-sizing: border-box; }
   body { margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
          background: var(--bg); color: var(--fg); }
@@ -28,7 +36,7 @@
   td { height: 52px; }
   button.cell { width: 40px; height: 40px; margin: 6px 4px; border-radius: 10px;
                 border: 2px solid transparent; background: transparent; font-size: .8rem;
-                line-height: 1; cursor: pointer; color: #b5b5ae;
+                line-height: 1; cursor: pointer; color: var(--x);
                 -webkit-tap-highlight-color: transparent; }
   button.cell.s1 { background: var(--some); border-color: var(--some); color: var(--some-fg);
                    border-radius: 50%; font-size: 1rem; }
@@ -36,21 +44,21 @@
   button.cell.s2 { background: var(--full); border-color: var(--full); color: var(--full-fg); }
   button.cell.saving { opacity: .5; }
   button.cell.other { cursor: default; }
-  button.cell.s0:not(.other) { border: 2px dashed #cfcfc7; background: #fff; }
+  button.cell.s0:not(.other) { border: 2px dashed var(--dash); background: var(--card); }
   @media (hover: hover) { button.cell:not(.other):hover { border-color: var(--full); } }
   .legend { display: flex; gap: 16px; padding: 0 16px; font-size: .85rem; color: var(--muted); flex-wrap: wrap; }
   .legend span::before { content: ""; display: inline-block; width: 12px; height: 12px;
                          border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
-  .legend .l0::before { content: "✕"; width: auto; height: auto; color: #b5b5ae; font-size: .7rem; vertical-align: 1px; }
+  .legend .l0::before { content: "✕"; width: auto; height: auto; color: var(--x); font-size: .7rem; vertical-align: 1px; }
   .legend .l1::before { background: var(--some); border-radius: 50%; }
   .legend .l2::before { background: var(--full); }
   .sub a { color: inherit; }
   #msg { color: #b3261e; padding: 0 16px; min-height: 1.2em; font-size: .9rem; }
-  dialog { border: none; border-radius: 14px; padding: 24px; max-width: 320px; }
+  dialog { background: var(--card); color: var(--fg); border: none; border-radius: 14px; padding: 24px; max-width: 320px; }
   dialog::backdrop { background: rgba(0,0,0,.4); }
   dialog h2 { margin: 0 0 16px; font-size: 1.2rem; }
   dialog button { display: block; width: 100%; padding: 12px; margin-top: 8px; font-size: 1rem;
-                  border-radius: 10px; border: 1px solid var(--line); background: #fff; cursor: pointer; }
+                  border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); cursor: pointer; }
 </style>
 </head>
 <body>
