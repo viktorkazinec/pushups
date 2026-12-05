@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>30 push-ups a day</title>
+<style>
+  :root {
+    --bg: #fafaf7; --fg: #1d1d1b; --muted: #8a8a84; --line: #e4e4de;
+    --some: #a8dba8; --some-fg: #2f7a2f; --full: #1f9d3a; --full-fg: #fff;
+    --today: #fff7d6;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+         background: var(--bg); color: var(--fg); }
+  header { padding: 20px 16px 8px; }
+  h1 { margin: 0; font-size: 1.5rem; }
+  .sub { color: var(--muted); font-size: .9rem; margin-top: 4px; }
+  .wrap { overflow-x: auto; padding: 8px 0 16px; -webkit-overflow-scrolling: touch; }
+  table { border-collapse: separate; border-spacing: 0; }
+  th, td { padding: 0; text-align: center; border-bottom: 1px solid var(--line); }
+  th.name, td.name { position: sticky; left: 0; z-index: 1; background: var(--bg);
+                     text-align: left; padding: 0 12px 0 16px; font-weight: 600;
+                     min-width: 110px; border-right: 1px solid var(--line); }
+  thead th { font-size: .75rem; color: var(--muted); font-weight: 500; padding: 6px 0; min-width: 48px; }
+  thead th .d { display: block; font-size: .95rem; color: var(--fg); font-weight: 600; }
+  th.today, td.today { background: var(--today); }
+  td { height: 52px; }
+  button.cell { width: 40px; height: 40px; margin: 6px 4px; border-radius: 10px;
+                border: 2px solid transparent; background: transparent; font-size: .8rem;
+                line-height: 1; cursor: pointer; color: #b5b5ae;
+                -webkit-tap-highlight-color: transparent; }
+  button.cell.s1 { background: var(--some); border-color: var(--some); color: var(--some-fg);
+                   border-radius: 50%; font-size: 1rem; }
+  button.cell.s2 { font-size: 1.3rem; }
+  button.cell.s2 { background: var(--full); border-color: var(--full); color: var(--full-fg); }
+  button.cell.saving { opacity: .5; }
+  button.cell.other { cursor: default; }
+  button.cell.s0:not(.other) { border: 2px dashed #cfcfc7; background: #fff; }
+  @media (hover: hover) { button.cell:not(.other):hover { border-color: var(--full); } }
+  .legend { display: flex; gap: 16px; padding: 0 16px; font-size: .85rem; color: var(--muted); flex-wrap: wrap; }
+  .legend span::before { content: ""; display: inline-block; width: 12px; height: 12px;
+                         border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+  .legend .l0::before { content: "✕"; width: auto; height: auto; color: #b5b5ae; font-size: .7rem; vertical-align: 1px; }
+  .legend .l1::before { background: var(--some); border-radius: 50%; }
+  .legend .l2::before { background: var(--full); }
+  .sub a { color: inherit; }
+  #msg { color: #b3261e; padding: 0 16px; min-height: 1.2em; font-size: .9rem; }
+  dialog { border: none; border-radius: 14px; padding: 24px; max-width: 320px; }
+  dialog::backdrop { background: rgba(0,0,0,.4); }
+  dialog h2 { margin: 0 0 16px; font-size: 1.2rem; }
+  dialog button { display: block; width: 100%; padding: 12px; margin-top: 8px; font-size: 1rem;
+                  border-radius: 10px; border: 1px solid var(--line); background: #fff; cursor: pointer; }
+</style>
+</head>
+<body>
+<header>
+  <h1>30 push-ups a day</h1>
+  <div class="sub"><span id="who"></span> · <a href="#" id="switch">Not you?</a></div>
+</header>
+
+<div class="legend">
+  <span class="l0">None</span><span class="l1">Some</span><span class="l2">30 done</span>
+</div>
+
+<div class="wrap" id="wrap"><table id="grid"></table></div>
+<div id="msg"></div>
+
+
+<dialog id="pick">
+  <h2>Who is this?</h2>
+  <div id="pick-btns"></div>
+</dialog>
+
+<script type="module">
+import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
+
+const SUPABASE_URL = "https://lytvjemdbbpqpmdubjmw.supabase.co";
+const SUPABASE_KEY = "sb_publishable_WAjddtsv0VZQX1cMp8PbBg_u7OskJYI"; // publishable key, safe to be public
+const START = "2026-12-05";
+const TZ = "Europe/Vilnius";            // earliest time zone in the group starts the day
+const PEOPLE = ["aleksandr", "jadvyga", "tadeusz", "viktor"];
+const ME_KEY = "pushups_me";
+
+const db = createClient(SUPABASE_URL, SUPABASE_KEY);
+const cap = s => s[0].toUpperCase() + s.slice(1);
+const $ = id => document.getElementById(id);
+
+// --- dates (strings YYYY-MM-DD, iterated in UTC to avoid DST issues)
+const todayStr = () => new Intl.DateTimeFormat("en-CA", { timeZone: TZ }).format(new Date());
+function days(from, to) {
+  const out = [];
+  for (let d = new Date(from + "T00:00:00Z"); d <= new Date(to + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() + 1))
+    out.push(d.toISOString().slice(0, 10));
+  return out;
+}
+const fmt = (s, opts) => new Date(s + "T00:00:00Z").toLocaleDateString("en-GB", { timeZone: "UTC", ...opts });
+
+// --- who am I
+let me = null;
+try { me = localStorage.getItem(ME_KEY); } catch {}
+function setMe(name) {
+  me = name;
+  try { localStorage.setItem(ME_KEY, name); } catch {}
+  $("who").textContent = cap(name);
+  render();
+}
+function askMe() {
+  const box = $("pick-btns"); box.innerHTML = "";
+  for (const p of PEOPLE) {
+    const b = document.createElement("button");
+    b.textContent = cap(p);
+    b.onclick = () => { setMe(p); $("pick").close(); };
+    box.appendChild(b);
+  }
+  $("pick").showModal();
+}
+$("switch").onclick = e => { e.preventDefault(); askMe(); };
+$("pick").addEventListener("cancel", e => { if (!me) e.preventDefault(); }); // must pick on first use
+
+// --- grid
+const state = {}; // key "day|person" -> 0/1/2
+const key = (d, p) => d + "|" + p;
+const LABEL = ["none", "some", "30 done"];
+const MARK = ["✕", "✓", "✓"];
+
+function render() {
+  const today = todayStr();
+  const ds = days(START, today);
+  const head = `<thead><tr><th class="name"></th>${ds.map(d =>
+    `<th class="${d === today ? "today" : ""}">${fmt(d, { weekday: "short" })}<span class="d">${fmt(d, { day: "numeric" })}</span>${fmt(d, { month: "short" })}</th>`
+  ).join("")}</tr></thead>`;
+  const body = `<tbody>${PEOPLE.map(p => `<tr><td class="name">${cap(p)}</td>${ds.map(d => {
+    const s = state[key(d, p)] || 0;
+    return `<td class="${d === today ? "today" : ""}"><button class="cell s${s}${p === me ? "" : " other"}" data-d="${d}" data-p="${p}"
+      aria-label="${cap(p)} ${d}: ${LABEL[s]}">${MARK[s]}</button></td>`;
+  }).join("")}</tr>`).join("")}</tbody>`;
+  $("grid").innerHTML = head + body;
+}
+
+async function load() {
+  const { data, error } = await db.from("ticks").select("day,person,state");
+  if (error) { $("msg").textContent = "Could not load ticks: " + error.message; return; }
+  for (const r of data) state[key(r.day, r.person)] = r.state;
+  render();
+  $("wrap").scrollLeft = $("wrap").scrollWidth; // newest day on the right
+}
+
+$("grid").addEventListener("click", async e => {
+  const b = e.target.closest("button.cell");
+  if (!b) return;
+  if (!me) { askMe(); return; }
+  const { d, p } = b.dataset, k = key(d, p);
+  if (p !== me) { $("msg").textContent = "You can tick only your own row."; return; }
+  const old = state[k] || 0, next = (old + 1) % 3;
+  state[k] = next;                         // optimistic update
+  b.className = `cell s${next} saving`;
+  b.textContent = MARK[next];
+  b.setAttribute("aria-label", `${cap(p)} ${d}: ${LABEL[next]}`);
+  $("msg").textContent = "";
+  const { error } = await db.from("ticks")
+    .upsert({ day: d, person: p, state: next, updated_by: me }, { onConflict: "day,person" });
+  if (error) {                             // revert on failure
+    state[k] = old;
+    b.className = `cell s${old}`;
+    b.textContent = MARK[old];
+    $("msg").textContent = "Not saved: " + error.message;
+  } else {
+    b.classList.remove("saving");
+  }
+});
+
+if (me) setMe(me); else { render(); askMe(); }
+load();
+</script>
+</body>
+</html>
