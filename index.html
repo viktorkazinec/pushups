@@ -54,6 +54,11 @@
   .legend .l2::before { background: var(--full); }
   .sub a { color: inherit; }
   #msg { color: #b3261e; padding: 0 16px; min-height: 1.2em; font-size: .9rem; }
+  footer { padding: 8px 16px 32px; display: flex; gap: 6px; align-items: center;
+           font-size: .85rem; color: var(--muted); }
+  footer button { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line);
+                  background: var(--card); color: var(--fg); font-size: .85rem; cursor: pointer; }
+  footer button.on { background: var(--full); border-color: var(--full); color: var(--full-fg); }
   dialog { background: var(--card); color: var(--fg); border: none; border-radius: 14px; padding: 24px; max-width: 320px; }
   dialog::backdrop { background: rgba(0,0,0,.4); }
   dialog h2 { margin: 0 0 16px; font-size: 1.2rem; }
@@ -62,6 +67,7 @@
 </style>
 </head>
 <body>
+<main id="main">
 <header>
   <h1>30 push-ups a day</h1>
   <div class="sub"><span id="who"></span> · <a href="#" id="switch">Not you?</a></div>
@@ -73,6 +79,11 @@
 
 <div class="wrap" id="wrap"><table id="grid"></table></div>
 <div id="msg"></div>
+</main>
+
+<footer id="zoom">Zoom
+  <button data-z="1">100%</button><button data-z="1.5">150%</button><button data-z="2">200%</button>
+</footer>
 
 
 <dialog id="pick">
@@ -177,6 +188,18 @@ $("grid").addEventListener("click", async e => {
     b.classList.remove("saving");
   }
 });
+
+// --- zoom (per device)
+const ZOOM_KEY = "pushups_zoom";
+function setZoom(z) {
+  $("main").style.zoom = z;
+  for (const b of $("zoom").querySelectorAll("button")) b.classList.toggle("on", b.dataset.z === z);
+  try { localStorage.setItem(ZOOM_KEY, z); } catch {}
+  $("wrap").scrollLeft = $("wrap").scrollWidth;
+}
+$("zoom").addEventListener("click", e => { const b = e.target.closest("button"); if (b) setZoom(b.dataset.z); });
+let z0 = "1"; try { z0 = localStorage.getItem(ZOOM_KEY) || "1"; } catch {}
+setZoom(z0);
 
 if (me) setMe(me); else { render(); askMe(); }
 load();
