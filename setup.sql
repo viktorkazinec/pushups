@@ -2,9 +2,9 @@
 
 create table public.ticks (
   day        date     not null,
-  person     text     not null check (person in ('aleksandr','jadvyga','tadeusz','viktor')),
+  person     text     not null check (person in ('aleksandr','eva','jadvyga','marzena','tadeusz','viktor')),
   state      smallint not null default 0 check (state between 0 and 2),  -- 0 none, 1 some, 2 full 30
-  updated_by text     check (updated_by in ('aleksandr','jadvyga','tadeusz','viktor')),
+  updated_by text     check (updated_by in ('aleksandr','eva','jadvyga','marzena','tadeusz','viktor')),
   updated_at timestamptz not null default now(),
   primary key (day, person)
 );

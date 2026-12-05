@@ -41,6 +41,7 @@
   thead th .d { display: block; font-size: .95rem; color: var(--fg); font-weight: 600; }
   th.today, td.today { background: var(--today); }
   td { height: 52px; }
+  tr.gap td { height: 12px; border-bottom: 1px solid var(--line); }
   button.cell { width: 40px; height: 40px; margin: 6px 4px; border-radius: 10px;
                 border: 2px solid transparent; background: transparent; font-size: .8rem;
                 line-height: 1; cursor: pointer; color: var(--x);
@@ -105,7 +106,7 @@ const SUPABASE_URL = "https://lytvjemdbbpqpmdubjmw.supabase.co";
 const SUPABASE_KEY = "sb_publishable_WAjddtsv0VZQX1cMp8PbBg_u7OskJYI"; // publishable key, safe to be public
 const START = "2026-12-05";
 const TZ = "Europe/Vilnius";            // earliest time zone in the group starts the day
-const PEOPLE = ["aleksandr", "jadvyga", "tadeusz", "viktor"];
+const PEOPLE = ["aleksandr", "eva", "jadvyga", "marzena", "tadeusz", "viktor"];
 const ME_KEY = "pushups_me";
 
 const db = createClient(SUPABASE_URL, SUPABASE_KEY);
@@ -156,7 +157,10 @@ function render() {
   const head = `<thead><tr><th class="name"></th>${ds.map(d =>
     `<th class="${d === today ? "today" : ""}">${fmt(d, { weekday: "short" })}<span class="d">${fmt(d, { day: "numeric" })}</span>${fmt(d, { month: "short" })}</th>`
   ).join("")}</tr></thead>`;
-  const body = `<tbody>${PEOPLE.map(p => `<tr><td class="name">${cap(p)}</td>${ds.map(d => {
+  // whoever is using this device goes first, then a gap, then the rest alphabetically
+  const order = me ? [me, ...PEOPLE.filter(x => x !== me)] : PEOPLE;
+  const gap = `<tr class="gap"><td class="name"></td>${ds.map(d => `<td class="${d === today ? "today" : ""}"></td>`).join("")}</tr>`;
+  const body = `<tbody>${order.map((p, i) => (me && i === 1 ? gap : "") + `<tr><td class="name">${cap(p)}</td>${ds.map(d => {
     const s = state[key(d, p)] || 0;
     return `<td class="${d === today ? "today" : ""}"><button class="cell s${s}${p === me ? "" : " other"}" data-d="${d}" data-p="${p}"
       aria-label="${cap(p)} ${d}: ${LABEL[s]}">${MARK[s]}</button></td>`;
