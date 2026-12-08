@@ -105,6 +105,7 @@ import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 const SUPABASE_URL = "https://lytvjemdbbpqpmdubjmw.supabase.co";
 const SUPABASE_KEY = "sb_publishable_WAjddtsv0VZQX1cMp8PbBg_u7OskJYI"; // publishable key, safe to be public
 const START = "2026-12-05";
+const WINDOW_DAYS = 100;                 // show and load only the latest 100 days
 const TZ = "Europe/Vilnius";            // earliest time zone in the group starts the day
 const PEOPLE = ["aleksandr", "eva", "jadvyga", "marzena", "tadeusz", "viktor"];
 const ME_KEY = "pushups_me";
@@ -120,6 +121,12 @@ function days(from, to) {
   for (let d = new Date(from + "T00:00:00Z"); d <= new Date(to + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() + 1))
     out.push(d.toISOString().slice(0, 10));
   return out;
+}
+function firstDay() {
+  const d = new Date(todayStr() + "T00:00:00Z");
+  d.setUTCDate(d.getUTCDate() - (WINDOW_DAYS - 1));
+  const w = d.toISOString().slice(0, 10);
+  return w > START ? w : START;
 }
 const fmt = (s, opts) => new Date(s + "T00:00:00Z").toLocaleDateString("en-GB", { timeZone: "UTC", ...opts });
 
@@ -153,7 +160,7 @@ const MARK = ["✕", "✓", "✓"];
 
 function render() {
   const today = todayStr();
-  const ds = days(START, today);
+  const ds = days(firstDay(), today);
   const head = `<thead><tr><th class="name"></th>${ds.map(d =>
     `<th class="${d === today ? "today" : ""}">${fmt(d, { weekday: "short" })}<span class="d">${fmt(d, { day: "numeric" })}</span>${fmt(d, { month: "short" })}</th>`
   ).join("")}</tr></thead>`;
@@ -169,7 +176,7 @@ function render() {
 }
 
 async function load() {
-  const { data, error } = await db.from("ticks").select("day,person,state");
+  const { data, error } = await db.from("ticks").select("day,person,state").gte("day", firstDay());
   if (error) { $("msg").textContent = "Could not load ticks: " + error.message; return; }
   for (const r of data) state[key(r.day, r.person)] = r.state;
   render();
